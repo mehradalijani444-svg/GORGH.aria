@@ -1,0 +1,15 @@
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y nginx curl unzip ca-certificates openssl procps && rm -rf /var/lib/apt/lists/*
+RUN curl -L -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip && unzip /tmp/xray.zip -d /usr/local/bin/ && chmod +x /usr/local/bin/xray && rm /tmp/xray.zip
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY main.py ./main.py
+COPY sub.html ./sub.html
+COPY nginx.conf.template /etc/nginx/nginx.conf.template
+COPY entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
+ENV PORT=8080 PANEL_PORT=8000 DATA_DIR=/var/lib/king-panel
+VOLUME ["/var/lib/king-panel"]
+EXPOSE 8080
+CMD ["./entrypoint.sh"]

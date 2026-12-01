@@ -1,0 +1,42 @@
+#!/bin/bash
+set -e
+DATA_DIR=${DATA_DIR:-/var/lib/king-panel}
+PANEL_PORT=${PANEL_PORT:-8000}
+mkdir -p $DATA_DIR /tmp
+if [ ! -f "$DATA_DIR/secret.txt" ]; then
+  openssl rand -hex 8 | tr -d '\n' > "$DATA_DIR/secret.txt"
+  echo "" >> "$DATA_DIR/secret.txt"
+fi
+export PATH_SECRET=$(cat $DATA_DIR/secret.txt | tr -d '\r\n ')
+export DATA_DIR PANEL_PORT
+echo "[KING-PANEL] secret=$PATH_SECRET"
+echo "[KING-PANEL] building nginx.conf"
+sed "s/__SECRET__/$PATH_SECRET/g" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+nginx -t
+echo "[KING-PANEL] gen xray config"
+python3 main.py --gen-xray || true
+echo "[KING-PANEL] starting panel on $PANEL_PORT"
+uvicorn main:app --host 127.0.0.1 --port $PANEL_PORT &
+PANEL_PID=$!
+sleep 4
+echo "[KING-PANEL] starting xray"
+xray -c /tmp/xray.json &
+XRAY_PID=$!
+sleep 1
+echo "[KING-PANEL] starting nginx on 8080"
+nginx &
+NGINX_PID=$!
+while true; do
+  sleep 30
+  if ! kill -0 $XRAY_PID 2>/dev/null; then
+    echo "[KING-PANEL] xray died, restarting..."
+    xray -c /tmp/xray.json &
+    XRAY_PID=$!
+  fi
+  if ! kill -0 $PANEL_PID 2>/dev/null; then
+    echo "[KING-PANEL] panel died, restarting..."
+    uvicorn main:app --host 127.0.0.1 --port $PANEL_PORT &
+    PANEL_PID=$!
+  fi
+done
+wait

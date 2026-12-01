@@ -1,0 +1,43 @@
+<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KING-PASS 👑</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>body{margin:0;background:radial-gradient(circle at top,#2a2200,#0b0b14 60%);color:#fff;font-family:tahoma;min-height:100vh}
+.wrap{max-width:680px;margin:auto;padding:18px}.pass{background:linear-gradient(135deg,#f5d76e,#fff2b0,#b8860b);color:#000;border-radius:22px;padding:22px;text-align:center;box-shadow:0 10px 40px #0009}
+.card{background:#161624;border:1px solid #f5d76e55;border-radius:16px;padding:14px;margin:12px 0}.row{direction:ltr;background:#000;color:#9f9;border-radius:10px;padding:10px;font-size:12px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+button{background:#f5d76e;border:none;padding:9px 14px;border-radius:10px;font-weight:bold;margin:4px;cursor:pointer}
+.ping{font-size:13px;color:#f5d76e}#qr{display:flex;justify-content:center;background:#fff;border-radius:14px;padding:10px;margin-top:10px}
+.apps a{display:inline-block;background:#222;color:#f5d76e;border:1px solid #f5d76e;padding:8px 12px;border-radius:10px;margin:4px;text-decoration:none;font-size:13px}
+</style></head><body><div class="wrap">
+<div class="pass"><h1>👑 KING-PASS</h1><div id="uinfo">در حال بارگذاری...</div><div class="ping" id="ping">پینگ: ...</div></div>
+<div class="card"><h3>اتصال سریع</h3><div class="apps">
+<a href="#" id="a-v2rayng">v2rayNG</a><a href="#" id="a-hiddify">Hiddify</a><a href="#" id="a-streisand">Streisand</a><a href="#" id="a-v2box">V2Box</a>
+</div><div style="font-size:12px;color:#aaa">روی دکمه کپی بزن و توی اپ ایمپورت کن. ساب خودکار هر ۶ ساعت آپدیت می‌شود.</div></div>
+<div id="configs"></div>
+<div class="card"><h3>QR کانفیگ اول</h3><div id="qr"></div></div>
+</div><script>
+let tok=location.pathname.split('/').pop().split('?')[0];
+async function init(){
+ try{
+  let t0=Date.now();
+  let s=await fetch('/king-status');await s.text();
+  document.getElementById('ping').innerText='پینگ سرور: '+(Date.now()-t0)+' ms ✅ آنلاین';
+ }catch(e){document.getElementById('ping').innerText='آفلاین ❌';}
+ let ui=await (await fetch('/api/userinfo/'+tok)).json();
+ document.getElementById('uinfo').innerHTML=`کاربر <b>${ui.username}</b> | ${ui.limit_gb} گیگ | ${ui.days_left} روز مانده | ${ui.status}`;
+ let txt=await (await fetch('/sub/'+tok)).text();
+ let lines=txt.trim().split('\n');
+ let names=['👑 KING-Pro (کمترین پینگ)','⚡ KING-Flash','🔥 KING-Fire (مناسب iOS)','💎 KING-Diamond','🌙 KING-Night (پایدار)'];
+ let box=document.getElementById('configs');
+ lines.forEach((ln,i)=>{
+  let d=document.createElement('div');d.className='card';
+  d.innerHTML=`<b>${names[i]||('Config '+(i+1))}</b><div class="row">${ln}</div><button onclick="navigator.clipboard.writeText('${ln}');alert('کپی شد')">کپی</button>`;
+  box.appendChild(d);
+ });
+ if(lines[0]) new QRCode(document.getElementById('qr'),{text:lines[0],width:200,height:200});
+ let subUrl=location.origin+'/sub/'+tok;
+ document.getElementById('a-v2rayng').href='v2rayng://install-config?url='+encodeURIComponent(subUrl);
+ document.getElementById('a-hiddify').href='hiddify://install-config?url='+encodeURIComponent(subUrl);
+ document.getElementById('a-streisand').href='streisand://install-config?url='+encodeURIComponent(subUrl);
+ document.getElementById('a-v2box').href='v2box://install-sub?url='+encodeURIComponent(subUrl)+'&name=KING';
+}
+init();
+</script></body></html>
